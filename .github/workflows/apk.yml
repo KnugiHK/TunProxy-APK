@@ -2,29 +2,57 @@
 name: Build APK
 
 on:
-  push
+  push:
+    tags:
+      - '[0-9]*.[0-9]*.[0-9]*'
+
+permissions:
+  contents: write
 
 jobs:
   apk:
     name: Build APK
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+      APK_NAME: TunProxy-debug-${{ github.ref_name }}.apk
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
       - name: Setup JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
-          java-version: 11
+          java-version: '11'
           distribution: 'temurin'
+
       - name: Build APK
         run: |
           cd android_app
           bash ./gradlew build
-          cp app/build/outputs/apk/debug/app-debug.apk ~/TunProxy-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/$APK_NAME"
+
       - name: Calculate SHA-256 checksum
-        run: sha256sum ~/TunProxy-debug.apk
+        id: checksum
+        run: |
+          SHA256=$(sha256sum "$RUNNER_TEMP/$APK_NAME" | awk '{print $1}')
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "$SHA256  $APK_NAME"
+
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Debug build
-          path: ~/TunProxy-debug.apk
+          path: ${{ runner.temp }}/${{ env.APK_NAME }}
+          archive: false
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: ${{ runner.temp }}/${{ env.APK_NAME }}
+          body: |
+            APK for ${{ env.TAG }}. Its a debug build only.
+
+            SHA-256:
+
+            - ${{ env.APK_NAME }}:${{ steps.checksum.outputs.sha256 }}
