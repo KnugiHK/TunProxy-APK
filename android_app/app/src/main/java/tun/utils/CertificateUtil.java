@@ -19,9 +19,6 @@ import java.util.regex.Pattern;
 
 public class CertificateUtil {
     private static final String TAG = "CertificateManager";
-
-    public enum CertificateInstallType {SYSTEM, USER};
-
     private final static Pattern CA_COMMON_NAME = Pattern.compile("CN=([^,]+),?.*$");
     private final static Pattern CA_ORGANIZATION = Pattern.compile("O=([^,]+),?.*$");
 
@@ -29,27 +26,23 @@ public class CertificateUtil {
         boolean found = false;
         try {
             KeyStore ks = KeyStore.getInstance("AndroidCAStore");
-            if (ks == null)
+            if (ks == null) {
                 return false;
+            }
 
             ks.load(null, null);
             X509Certificate rootCACert = null;
-            Enumeration aliases = ks.aliases();
+            Enumeration<String> aliases = ks.aliases();
             while (aliases.hasMoreElements()) {
-                String alias = (String) aliases.nextElement();
+                String alias = aliases.nextElement();
                 rootCACert = (X509Certificate) ks.getCertificate(alias);
                 if (rootCACert.getIssuerDN().getName().contains(caName)) {
                     found = true;
                     break;
                 }
             }
-        } catch (IOException e) {
-            Log.e(TAG, e.getMessage(), e);
-        } catch (KeyStoreException e) {
-            Log.e(TAG, e.getMessage(), e);
-        } catch (NoSuchAlgorithmException e) {
-            Log.e(TAG, e.getMessage(), e);
-        } catch (CertificateException e) {
+        } catch (IOException | KeyStoreException | NoSuchAlgorithmException |
+                 CertificateException e) {
             Log.e(TAG, e.getMessage(), e);
         }
         return found;
@@ -59,26 +52,22 @@ public class CertificateUtil {
         final List<X509Certificate> rootCAList = new ArrayList<>();
         try {
             KeyStore ks = KeyStore.getInstance("AndroidCAStore");
-            if (ks == null)
+            if (ks == null) {
                 return null;
+            }
 
             ks.load(null, null);
             X509Certificate rootCACert = null;
-            Enumeration aliases = ks.aliases();
+            Enumeration<String> aliases = ks.aliases();
             boolean found = false;
             while (aliases.hasMoreElements()) {
-                String alias = (String) aliases.nextElement();
+                String alias = aliases.nextElement();
                 X509Certificate cert = (X509Certificate) ks.getCertificate(alias);
                 System.out.println(alias + "/" + cert.getIssuerX500Principal().getName());
                 rootCAList.add(cert);
             }
-        } catch (IOException e) {
-            Log.e(TAG, e.getMessage(), e);
-        } catch (KeyStoreException e) {
-            Log.e(TAG, e.getMessage(), e);
-        } catch (NoSuchAlgorithmException e) {
-            Log.e(TAG, e.getMessage(), e);
-        } catch (CertificateException e) {
+        } catch (IOException | KeyStoreException | NoSuchAlgorithmException |
+                 CertificateException e) {
             Log.e(TAG, e.getMessage(), e);
         }
         return rootCAList;
@@ -94,10 +83,10 @@ public class CertificateUtil {
 
             ks.load(null, null);
             X509Certificate rootCACert = null;
-            Enumeration aliases = ks.aliases();
+            Enumeration<String> aliases = ks.aliases();
             List<X509Certificate> certList = new ArrayList<>();
             while (aliases.hasMoreElements()) {
-                String alias = (String) aliases.nextElement();
+                String alias = aliases.nextElement();
                 X509Certificate cert = (X509Certificate) ks.getCertificate(alias);
                 if (type.contains(CertificateInstallType.SYSTEM) && alias.startsWith("system:")) {
                     certList.add(cert);
@@ -109,9 +98,9 @@ public class CertificateUtil {
             Collections.sort(certList, new Comparator<X509Certificate>() {
                 @Override
                 public int compare(X509Certificate t1, X509Certificate t2) {
-                String t1cn = CertificateUtil.getCommonName(t1.getIssuerX500Principal().getName());
-                String t2cn = CertificateUtil.getCommonName(t2.getIssuerX500Principal().getName());
-                return t1cn.compareToIgnoreCase(t2cn);
+                    String t1cn = CertificateUtil.getCommonName(t1.getIssuerX500Principal().getName());
+                    String t2cn = CertificateUtil.getCommonName(t2.getIssuerX500Principal().getName());
+                    return t1cn.compareToIgnoreCase(t2cn);
                 }
             });
             // ソート後
@@ -126,19 +115,14 @@ public class CertificateUtil {
             }
             rootCAMap.put("entry", rootCANameList.toArray(new String[0]));
             rootCAMap.put("value", rootCAList.toArray(new String[0]));
-        } catch (IOException e) {
-            Log.e(TAG, e.getMessage(), e);
-        } catch (KeyStoreException e) {
-            Log.e(TAG, e.getMessage(), e);
-        } catch (NoSuchAlgorithmException e) {
-            Log.e(TAG, e.getMessage(), e);
-        } catch (CertificateException e) {
+        } catch (IOException | KeyStoreException | NoSuchAlgorithmException |
+                 CertificateException e) {
             Log.e(TAG, e.getMessage(), e);
         }
         return rootCAMap;
     }
 
-    public static String encode(byte b[]) {
+    public static String encode(byte[] b) {
         return new String(b, StandardCharsets.ISO_8859_1);
     }
 
@@ -176,11 +160,7 @@ public class CertificateUtil {
         try (InputStream inStream = new FileInputStream(caFile)) {
             CertificateFactory cf = CertificateFactory.getInstance("X.509");
             return (X509Certificate) cf.generateCertificate(inStream);
-        } catch (FileNotFoundException e) {
-            Log.e(TAG, e.getMessage(), e);
-        } catch (IOException e) {
-            Log.e(TAG, e.getMessage(), e);
-        } catch (CertificateException e) {
+        } catch (IOException | CertificateException e) {
             Log.e(TAG, e.getMessage(), e);
         }
         return null;
@@ -203,5 +183,7 @@ public class CertificateUtil {
         }
         return on;
     }
+
+    public enum CertificateInstallType {SYSTEM, USER}
 
 }
